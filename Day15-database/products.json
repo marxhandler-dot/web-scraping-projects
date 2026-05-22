@@ -1,0 +1,27 @@
+[{
+    "id": 1,
+    "name": "A Light in the Attic",
+    "url": "https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html",
+    "price_selector": "price_color",
+    "price_selector_type": "CLASS_NAME",
+    "title_selector": "h1",
+    "title_selector_type": "TAG_NAME"
+},
+{
+    "id": 2,
+    "name": "Tipping the Velvet",
+    "url": "https://books.toscrape.com/catalogue/tipping-the-velvet_999/index.html",
+    "price_selector": "price_color",
+    "price_selector_type":"CLASS_NAME",
+    "title_selector": "h1",
+    "title_selector_type": "TAG_NAME"
+},
+{
+    "id": 3,
+    "name": "Soumission",
+    "url": "https://books.toscrape.com/catalogue/soumission_998/index.html",
+    "price_selector": "price_color",
+    "price_selector_type":"CLASS_NAME",
+    "title_selector": "h1",
+    "title_selector_type": "TAG_NAME"
+}]
