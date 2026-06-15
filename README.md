@@ -1,6 +1,6 @@
 # 🚀 Web Scraping & Browser Automation Portfolio
 
-A comprehensive 18-day web scraping bootcamp covering HTTP requests, HTML parsing, multi-page scraping, browser automation, dynamic content handling, production-grade databases, REST APIs, and interactive full-stack web applications. This repository contains all projects and scripts built during my intensive learning journey.
+A comprehensive 20-day web scraping bootcamp covering HTTP requests, HTML parsing, multi-page scraping, browser automation, dynamic content handling, production-grade databases, REST APIs, and interactive full-stack web applications. This repository contains all projects and scripts built during my intensive learning journey.
 
 ## 📚 Learning Path Overview
 
@@ -24,6 +24,9 @@ A comprehensive 18-day web scraping bootcamp covering HTTP requests, HTML parsin
 - **Day 15:** Database Integration with SQLite3
 - **Day 16:** Building a REST API with Flask
 - **Day 17-18:** CAPSTONE PROJECT — JobHarvest Full-Stack Job Aggregator
+
+### Week 4: Cloud Deployment ☁️
+- **Day 19-20:** Cloud Deployment — PostgreSQL Migration & Heroku
 
 ---
 
@@ -123,11 +126,27 @@ web-scraping-portfolio/
 │   ├── scraper_api.py
 │   └── scraper.py
 │
-└── Days17-18-job-listings-aggregator JobHarvest/ (CAPSTONE PROJECT) 🚀
+├── Days17-18-job-listings-aggregator JobHarvest/ (CAPSTONE PROJECT) 🚀
+│   ├── config.py
+│   ├── database.py
+│   ├── scraper.py
+│   ├── api.py
+│   ├── README.md
+│   ├── static/
+│   │   └── style.css
+│   └── templates/
+│       └── index.html
+│
+└── Days19-20-cloud-deployment-heroku/ (WEEK 4 PROJECT) ☁️
     ├── config.py
     ├── database.py
     ├── scraper.py
     ├── api.py
+    ├── scheduled_scraper.py
+    ├── Procfile
+    ├── requirements.txt
+    ├── runtime.txt
+    ├── .gitignore
     ├── README.md
     ├── static/
     │   └── style.css
@@ -261,6 +280,57 @@ pip install flask beautifulsoup4 requests
 python scraper.py    # Populate database
 python api.py        # Start Flask server → http://localhost:5000
 ```
+
+---
+
+### Week 4: JobHarvest — Cloud Deployment on Heroku (Days 19-20) ☁️
+
+**What It Does:**
+A production deployment of the JobHarvest full-stack application on Heroku — including a complete SQLite3 → PostgreSQL database migration, environment variable configuration, a `/health` monitoring endpoint, and fully automated hourly scraping via Heroku Scheduler.
+
+**Key Features:**
+- Full SQLite3 → PostgreSQL migration (`psycopg2-binary`, `RealDictCursor`, `TIMESTAMPTZ` columns)
+- Heroku Postgres addon with automatic `DATABASE_URL` provisioning
+- Production WSGI server via `gunicorn` (replaces Flask's dev server)
+- `/health` endpoint returning live app status, database connection status, and server timestamp
+- Environment variables for tuneable config (`PAGES_TO_SCRAPE`, `LIMIT`) via Heroku Config Vars
+- `scheduled_scraper.py` — lightweight standalone script for cron-style automation via Heroku Scheduler
+- Clean dedicated GitHub repo with `Procfile`, `requirements.txt`, `runtime.txt`, and `.gitignore` at root
+
+**Architecture:**
+```
+[ PostgreSQL on Heroku Postgres Addon ]
+        │  (DATABASE_URL env var)
+        ▼
+  [ database.py — psycopg2 ]
+        │  (Flask REST API)
+        ▼
+  [ api.py + /health endpoint ] ──► gunicorn (production WSGI)
+        │
+        ▼  (Async JS fetch())
+  [ index.html Dashboard ]
+
+  [ Heroku Scheduler — every hour ]
+        │
+        ▼
+  [ scheduled_scraper.py ]
+```
+
+**Quick Start:**
+```bash
+cd Days19-20-cloud-deployment-heroku
+pip install -r requirements.txt
+# Set DATABASE_URL, PAGES_TO_SCRAPE, LIMIT as environment variables or in Heroku Config Vars
+python scraper.py      # Populate database locally (requires local PostgreSQL)
+gunicorn api:app       # Start production server → http://localhost:8000
+```
+
+**Code Quality Highlights:**
+- ✅ Single file changed for full DB migration (`database.py`) — separation of concerns paid off
+- ✅ No secrets in source code — `DATABASE_URL` read from environment at runtime
+- ✅ `ON CONFLICT (job_url) DO NOTHING` deduplication confirmed working in live production runs
+- ✅ Boot-safe startup — no module-level DB calls that could crash gunicorn workers
+- ✅ `TIMESTAMPTZ` columns — timezone-aware timestamps for accurate production monitoring
 
 ---
 
@@ -552,7 +622,87 @@ A full-stack web application featuring an automated scraping backend, a REST API
 
 ---
 
-## 🛠️ Technologies & Libraries
+## 📖 Week 4: Cloud Deployment
+
+### Day 19-20: Cloud Deployment — PostgreSQL Migration & Heroku ☁️
+
+**What It Does:**
+A production deployment of the JobHarvest full-stack application on Heroku, including a full database migration from SQLite3 to PostgreSQL, environment variable configuration, a `/health` monitoring endpoint, and automated scheduled scraping via Heroku Scheduler.
+
+**Key Features:**
+- SQLite3 → PostgreSQL migration (`psycopg2-binary`, `RealDictCursor`, `TIMESTAMPTZ` columns)
+- Heroku Postgres addon with automatic `DATABASE_URL` provisioning
+- Production WSGI server via `gunicorn` (replaces Flask's dev server)
+- Environment variables for tuneable config (`PAGES_TO_SCRAPE`, `LIMIT`) via Heroku Config Vars
+- `/health` endpoint returning live application status, database connection status, and server timestamp
+- `scheduled_scraper.py` — lightweight standalone script for cron-style automation via Heroku Scheduler
+- Dedicated GitHub repo with clean `requirements.txt`, `Procfile`, `runtime.txt`, and `.gitignore`
+
+**Architecture:**
+```
+[ PostgreSQL on Heroku Postgres Addon ]
+        │  (DATABASE_URL env var)
+        ▼
+  [ database.py — psycopg2 ]
+        │  (Flask REST API)
+        ▼
+  [ api.py + /health endpoint ] ──► gunicorn (production WSGI)
+        │
+        ▼
+  [ index.html Dashboard ]
+
+  [ Heroku Scheduler ]
+        │  (hourly cron)
+        ▼
+  [ scheduled_scraper.py ]
+```
+
+**Deployment Files Added:**
+```
+Procfile            → web: gunicorn api:app
+requirements.txt    → 19 pinned dependencies (flask, gunicorn, psycopg2-binary, etc.)
+runtime.txt         → python-3.13.3
+.gitignore          → venv/, __pycache__/, jobs.db
+scheduled_scraper.py → standalone script for Heroku Scheduler automation
+```
+
+**Key Migration Changes (`database.py`):**
+- `import sqlite3` → `import psycopg2` + `from psycopg2 import extras`
+- `sqlite3.connect(DB_FILENAME)` → `psycopg2.connect(DATABASE_URL)` (read from env)
+- `postgres://` → `postgresql://` prefix fix (Heroku quirk)
+- `INTEGER PRIMARY KEY AUTOINCREMENT` → `SERIAL PRIMARY KEY`
+- `INSERT OR IGNORE INTO` → `ON CONFLICT (job_url) DO NOTHING`
+- `?` placeholders → `%s` placeholders
+- `sqlite3.Row` → `psycopg2.extras.RealDictCursor` (per-cursor)
+- `REAL` timestamp columns → `TIMESTAMPTZ`
+- `total_jobs[0]` → `total_jobs['count']` (dict-style row access)
+
+**Breakthrough Moments:**
+- Watching the full PostgreSQL-backed app serve live data on a public Heroku URL 🎉
+- Heroku Scheduler spinning up a one-off dyno and printing `"Your scheduled scraper has run successfully!"` in the live logs 🔔
+- `new_jobs_added: 0` on a repeat scheduled run — confirming `ON CONFLICT (job_url) DO NOTHING` deduplication working correctly in production 🛡️
+- Removing `verify=False` once the code moved off the company laptop — cleaner, production-appropriate code ✅
+
+**Technical Achievements:**
+- ✅ Full SQLite3 → PostgreSQL migration — single file changed (`database.py`) thanks to separation of concerns
+- ✅ Production WSGI server (`gunicorn`) replacing Flask dev server
+- ✅ Heroku Postgres addon — ephemeral filesystem problem solved
+- ✅ Environment variables for all tuneable config — no secrets in source code
+- ✅ `/health` endpoint — live application and database status monitoring
+- ✅ Automated hourly scraping via Heroku Scheduler + `scheduled_scraper.py`
+- ✅ Clean dedicated GitHub repo — only project files at repo root, `__pycache__` untracked
+
+**Debugging Wins:**
+- *The Ephemeral Filesystem Problem* — Identified why SQLite can't be used on Heroku (file deleted on every restart/redeploy) and migrated to Heroku Postgres.
+- *The `postgres://` Quirk* — Heroku sets `DATABASE_URL` with a `postgres://` prefix; fixed with `.replace("postgres://", "postgresql://", 1)` at runtime.
+- *The Missing `psycopg2.extras` Import* — `import psycopg2` alone doesn't expose the `extras` submodule; fixed with `from psycopg2 import extras`.
+- *The Wrong Git Root* — First push uploaded the entire parent portfolio folder because `git init` hadn't been run inside the project subfolder; fixed with `git rev-parse --show-toplevel`, repo deletion, and a fresh `git init` in the correct directory.
+- *The `__pycache__` `.gitignore` Typo* — `__pychache__/` (misspelled) let compiled `.pyc` files get committed; fixed with a typo correction plus `git rm -r --cached __pycache__/`.
+- *Boot Crash / Worker Failed to Boot* — Module-level `initialize_db()` call at app startup crashed gunicorn before any request was served; removed since every route handler already calls it independently.
+- *H14 — No Web Processes Running* — Web dyno was toggled off in the Resources tab; re-enabled to restore traffic.
+- *TIMESTAMPTZ Mismatch* — `scrape_runs.start_time` and `completion_time` were `REAL` columns receiving ISO timestamp strings; corrected schema to `TIMESTAMPTZ` and updated `scraper.py` to use `datetime.now()` throughout.
+
+**Key Concepts:** `psycopg2`, `RealDictCursor`, `DATABASE_URL`, `os.environ.get()`, `SERIAL PRIMARY KEY`, `ON CONFLICT ... DO NOTHING`, `TIMESTAMPTZ`, `gunicorn`, `Procfile`, `runtime.txt`, `Heroku Config Vars`, `Heroku Scheduler`, `git rm -r --cached`, `if __name__ == "__main__":`, YAGNI
 
 ### Week 1 Stack
 - **Python 3.x** — Core programming language
@@ -575,6 +725,14 @@ A full-stack web application featuring an automated scraping backend, a REST API
 - **Flask** — Python microservices web framework
 - **Pathlib** — Cross-platform filesystem path management
 - **os / dotenv** — Environment configuration management
+
+### Week 4 Stack (Added)
+- **PostgreSQL** — Production-grade relational database (via Heroku Postgres addon)
+- **psycopg2-binary** — Python driver for PostgreSQL (`RealDictCursor`, `%s` placeholders)
+- **gunicorn** — Production WSGI server replacing Flask's built-in dev server
+- **Heroku** — Cloud platform for app and database hosting
+- **Heroku Scheduler** — Cron-style automated task scheduling (one-off dynos)
+- **Git** — Version control for deployment pipeline (dedicated repo, clean root)
 
 ---
 
@@ -608,6 +766,16 @@ A full-stack web application featuring an automated scraping backend, a REST API
 - ✅ SQL aggregation inside API endpoints
 - ✅ Full-stack integration (scraper → DB → API → frontend)
 - ✅ Async JavaScript with `fetch()` API
+
+### Week 4: Deployment & Production Skills
+- ✅ Cloud deployment on Heroku (Procfile, runtime.txt, requirements.txt)
+- ✅ SQLite3 → PostgreSQL database migration (psycopg2, RealDictCursor, TIMESTAMPTZ)
+- ✅ Environment variables for secrets and tuneable config (`os.environ.get()`, Heroku Config Vars)
+- ✅ Production WSGI server setup (gunicorn)
+- ✅ Health check endpoint design and implementation
+- ✅ Automated scheduled scraping (Heroku Scheduler + standalone script)
+- ✅ Git repository management for deployment (clean root, `.gitignore`, `git rm -r --cached`)
+- ✅ Live production debugging (Heroku logs, H14 errors, boot crashes, type mismatches)
 
 ### Professional Skills
 - ✅ Systematic debugging (reading error messages, `print` tracing)
@@ -643,11 +811,19 @@ A full-stack web application featuring an automated scraping backend, a REST API
 - **DB Tables Designed:** 3+
 - **Full-Stack Features Delivered:** 4
 
+### Week 4 Stats
+- **Sessions Completed:** 5
+- **Bugs Debugged Live in Production:** 8+
+- **Files Migrated (SQLite → PostgreSQL):** 1 (`database.py`)
+- **Deployment Files Created:** 4 (`Procfile`, `requirements.txt`, `runtime.txt`, `.gitignore`)
+- **New Scripts Added:** 1 (`scheduled_scraper.py`)
+- **Endpoints Added:** 1 (`/health`)
+
 ### Combined Total
-- **Total Days:** 18
-- **Total Projects:** 35+ scripts + 3 portfolio projects
+- **Total Days:** 20
+- **Total Projects:** 35+ scripts + 4 portfolio projects
 - **Total Books Scraped:** 1,200+
-- **Bugs Debugged:** 25+
+- **Bugs Debugged:** 33+
 - **Confidence Level:** MAXIMUM! 🔥
 
 ---
@@ -670,6 +846,11 @@ A full-stack web application featuring an automated scraping backend, a REST API
 - Day 15: "My scraper now writes to a real relational database!"
 - Day 16: "My scraper is now a microservice API!"
 - Day 18: "I built a complete full-stack application from scratch!"
+
+### Week 4
+- Day 19-20: "My app is live on the internet — with a real PostgreSQL database!"
+- Day 19-20: "Heroku Scheduler ran my scraper automatically while I wasn't even watching!"
+- Day 19-20: "Zero duplicate inserts on a repeated live run — deduplication confirmed in production!"
 
 ---
 
@@ -698,6 +879,14 @@ A full-stack web application featuring an automated scraping backend, a REST API
 - ✅ Job listing aggregators
 - ✅ E-commerce monitoring platforms
 - ✅ News and content aggregation services
+
+### Production Cloud Services (Heroku + PostgreSQL)
+- ✅ Live cloud-deployed web applications (Heroku)
+- ✅ PostgreSQL-backed APIs with persistent storage
+- ✅ Health check endpoints for uptime monitoring
+- ✅ Automated scheduled scrapers (Heroku Scheduler)
+- ✅ Environment-variable-driven config (no secrets in source code)
+- ✅ Production-grade deployments with gunicorn
 
 ---
 
@@ -740,7 +929,7 @@ This journey followed a **research-first, step-by-step methodology:**
 
 ## 👨‍💻 Author
 
-**Learning Journey:** 18 Days of Intensive Practice
+**Learning Journey:** 20 Days of Intensive Practice
 
 **Goal:** Build freelance-ready web scraping and full-stack automation skills
 
@@ -748,11 +937,13 @@ This journey followed a **research-first, step-by-step methodology:**
 - ✅ Week 1 COMPLETE — BeautifulSoup mastery
 - ✅ Week 2 COMPLETE — Selenium mastery
 - ✅ Week 3 COMPLETE — Database + REST API + Full-Stack mastery
+- ✅ Week 4 COMPLETE — Cloud Deployment + PostgreSQL + Heroku mastery
 
 **Portfolio Projects:**
 1. 📚 Book Price Tracker (BeautifulSoup + email alerts)
 2. 🛒 Dynamic E-Commerce Price Monitor (Selenium + CSV history)
 3. 💼 JobHarvest Full-Stack Aggregator (Flask + SQLite3 + async UI)
+4. ☁️ JobHarvest Cloud Deployment (PostgreSQL + Heroku + Scheduler)
 
 ---
 
@@ -800,28 +991,29 @@ Want to follow my learning journey or collaborate?
 
 ---
 
-**Built with 🔥, Python, Selenium, Flask, SQLite3, and lots of coffee ☕**
+**Built with 🔥, Python, Selenium, Flask, SQLite3, PostgreSQL, and lots of coffee ☕**
 
 **Week 1 Status: CONQUERED ✅**  
 **Week 2 Status: DOMINATED ✅**  
-**Week 3 Status: SHIPPED ✅**
+**Week 3 Status: SHIPPED ✅**  
+**Week 4 Status: DEPLOYED ✅**
 
 ---
 
 *"The best way to learn is to build. The best way to build is to start small and iterate."*
 
-*This repository represents 18 days of intensive learning, 1,200+ records scraped, 35+ projects built, 3 portfolio applications delivered, countless bugs squashed, and a complete journey from static HTML scraping to full-stack production services. From `requests.get()` to REST APIs. From BeautifulSoup to Flask. From beginner to builder.* 🚀
+*This repository represents 20 days of intensive learning, 1,200+ records scraped, 35+ projects built, 4 portfolio applications delivered, countless bugs squashed, and a complete journey from static HTML scraping to live cloud-deployed production services. From `requests.get()` to REST APIs. From BeautifulSoup to Flask. From SQLite3 to PostgreSQL on Heroku. From beginner to builder.* 🚀
 
 ---
 
 ## 🎯 What's Next?
 
-**Potential Week 4 Topics:**
+**Potential Week 5 Topics:**
 - Advanced Selenium (frames, JavaScript execution injection)
 - CAPTCHA handling strategies
 - Proxy rotation and IP management
 - Distributed scraping with Scrapy
-- Cloud deployment (AWS / Heroku / Railway)
+- Cloud deployment on AWS / Railway (expanding beyond Heroku)
 - Real-time data pipelines
 - Authentication and rate-limited API handling
 - Docker containerization for scraping services

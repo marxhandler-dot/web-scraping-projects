@@ -1,0 +1,399 @@
+/*
+    Google Fonts import — two families loaded in one request to minimise
+    round trips. 'ital,wght@0,400;...' is the variable-font axis syntax:
+    the first number is italic (0 = normal, 1 = italic), the second is weight.
+    display=swap tells the browser to show fallback text immediately while
+    the font downloads, avoiding an invisible-text flash.
+*/
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400&family=DM+Sans:wght@400;500&display=swap');
+
+/*
+    The universal selector (*) with ::before and ::after pseudo-elements
+    resets every element's box model to border-box. This means padding and
+    borders are included inside an element's declared width/height rather
+    than added on top — far more predictable for layout work.
+    margin/padding reset removes browser defaults so spacing is intentional.
+*/
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/*
+    CSS custom properties (variables) defined on :root are available
+    everywhere in the stylesheet. Centralising colours and shadows here
+    means changing a brand colour is a one-line edit rather than a
+    find-and-replace across the whole file.
+*/
+:root {
+  --cream: #f5f0e8;
+  --warm-white: #fdfaf4;
+  --sand: #e8dfc8;
+  --terracotta: #c4673a;
+  --terracotta-dark: #a3502c;
+  --terracotta-light: #f0e0d4;
+  --bark: #5c3d2e;
+  --stone: #8a7560;
+  --moss: #6b7c5c;
+  --ink: #2c1f14;
+  --text-muted: #7a6852;
+  --border: #d9cdb8;
+  --shadow-sm: 0 1px 3px rgba(44, 31, 20, 0.08);
+  --shadow-md: 0 4px 16px rgba(44, 31, 20, 0.1);
+  --shadow-hover: 0 8px 28px rgba(44, 31, 20, 0.14);
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background-color: var(--warm-white);
+  color: var(--ink);
+  min-height: 100vh; /* Stretches the background to at least the full viewport height,
+                        preventing a jarring colour cut-off on short pages. */
+  /*
+      Two layered radial gradients create subtle warm/cool tinted glows in
+      opposite corners. They sit on top of the background-color using 'circle at'
+      positioning. rgba() with a very low alpha (0.06) keeps them barely visible —
+      just enough to add depth without competing with the content.
+  */
+  background-image:
+    radial-gradient(circle at 15% 20%, rgba(196, 103, 58, 0.06) 0%, transparent 50%),
+    radial-gradient(circle at 85% 80%, rgba(107, 124, 92, 0.06) 0%, transparent 50%);
+}
+
+/* ── Header / Search Bar ─────────────────────────── */
+
+form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 32px;
+  background-color: var(--cream);
+  border-bottom: 1px solid var(--border);
+  /*
+      position: sticky keeps the search bar pinned to the top of the viewport
+      as the user scrolls down through results. top: 0 is required — without it,
+      sticky has no reference point and falls back to normal flow.
+  */
+  position: sticky;
+  top: 0;
+  /*
+      z-index: 100 ensures the sticky header layers on top of job cards when
+      they scroll beneath it. Without a z-index, cards can bleed through the header.
+  */
+  z-index: 100;
+  box-shadow: var(--shadow-sm);
+}
+
+/*
+    ::before is a pseudo-element — the browser generates it as the first
+    child of <form> without any extra HTML. It's used here to inject the
+    app logo/name purely through CSS, keeping the HTML clean.
+*/
+form::before {
+  content: '🌿 JobHarvest';
+  font-family: 'Fraunces', serif;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--bark);
+  letter-spacing: -0.3px;
+  margin-right: 16px;
+  white-space: nowrap; /* Prevents the logo text from wrapping onto two lines
+                          on medium-width screens. */
+}
+
+#search-input {
+  flex: 1; /* Tells the input to grow and fill whatever horizontal space is
+               left after the logo and buttons have taken their share. */
+  max-width: 480px; /* But don't let it stretch wider than this on large screens
+                       — very long inputs look awkward. */
+  padding: 10px 16px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  color: var(--ink);
+  background: var(--warm-white);
+  border: 1.5px solid var(--border);
+  border-radius: 999px; /* A very large value guarantees fully rounded (pill) ends
+                           regardless of the element's height. */
+  outline: none; /* Removes the browser's default blue focus ring so we can
+                    replace it with our own box-shadow focus style below. */
+  transition: border-color 0.2s, box-shadow 0.2s; /* Smooth animation when the
+                                                       focus state changes. */
+}
+
+#search-input::placeholder {
+  color: var(--stone); /* Slightly muted colour to visually separate hint text
+                          from real user input. */
+}
+
+#search-input:focus {
+  border-color: var(--terracotta);
+  /*
+      box-shadow used as a focus ring: the 3px spread with low alpha creates
+      a soft glow that's more on-brand than the default browser outline,
+      while still being clearly visible for accessibility.
+  */
+  box-shadow: 0 0 0 3px rgba(196, 103, 58, 0.15);
+}
+
+#search-btn {
+  padding: 10px 22px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: #fff;
+  background-color: var(--terracotta); /* Filled/solid style = primary action. */
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.1s;
+}
+
+#search-btn:hover {
+  background-color: var(--terracotta-dark); /* Darkens slightly on hover to give
+                                               tactile feedback. */
+}
+
+#search-btn:active {
+  transform: scale(0.97); /* Tiny shrink on click mimics a physical button press. */
+}
+
+/*
+    Scrape button uses an "outline" style (transparent background, visible border)
+    to signal it's a secondary/destructive-ish action — it triggers a network crawl,
+    not just a read.
+*/
+#scrape-btn {
+  padding: 10px 22px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--bark);
+  background-color: transparent;
+  border: 1.5px solid var(--bark);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s, transform 0.1s;
+}
+
+/* On hover, fill the outline button to match the solid search button,
+   indicating it's about to be activated. */
+#scrape-btn:hover {
+  background-color: var(--bark);
+  color: var(--warm-white);
+}
+
+#scrape-btn:active {
+  transform: scale(0.97);
+}
+
+/* ── Result Container ────────────────────────────── */
+
+#result-container {
+  max-width: 1200px; /* Caps line length on wide monitors — very long card rows
+                        become hard to scan. */
+  margin: 0 auto;   /* Together with max-width, this centres the container
+                        horizontally on wide screens. */
+  padding: 40px 32px 64px;
+}
+
+#empty-message{
+  display: block;
+  grid-column: 1 / -1; /* Spans all grid columns so the message centres across
+                           the full grid width, not just one cell. */
+  text-align: center;
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  font-size: 18px;
+  color: var(--stone);
+  padding: 80px 0;
+}
+
+/* ── Job Grid ────────────────────────────────────── */
+
+#job-list {
+  list-style: none; /* Remove default bullet points — cards provide their own visual structure. */
+  display: grid;
+  /*
+      auto-fill vs auto-fit: auto-fill creates as many columns as fit the container
+      width, even if some are empty. minmax(300px, 1fr) means each column is at
+      least 300px wide but can grow to share remaining space equally (1fr).
+      The result: a responsive grid that reflows automatically — no media queries needed
+      just for column count.
+  */
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+/*
+    The .hidden class is toggled by JavaScript to show/hide the job list
+    and empty-message. !important overrides any specificity conflicts so
+    the class always wins — display:none reliably removes the element from flow.
+*/
+.hidden {
+  display: none ! important;
+}
+
+/* ── Job Card ────────────────────────────────────── */
+
+#job-list li {
+  background: var(--warm-white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  display: flex;
+  flex-direction: column; /* Stack card content vertically so the "View Job"
+                             link always sits at the bottom. */
+  gap: 8px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.25s, transform 0.25s, border-color 0.25s;
+  position: relative; /* Required so the ::before accent bar can be positioned
+                          absolutely relative to the card, not the page. */
+  overflow: hidden;   /* Clips the ::before bar so it doesn't bleed outside
+                          the card's rounded corners. */
+}
+
+/*
+    A decorative colour-bar along the top edge of each card, revealed on hover.
+    It's created with ::before instead of a real element so the HTML stays clean.
+    opacity: 0 hides it by default; the :hover rule below fades it in.
+*/
+#job-list li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--terracotta), var(--moss));
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+/* Lift the card and reveal the top accent bar when hovered. */
+#job-list li:hover {
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-3px);
+  border-color: var(--sand);
+}
+
+#job-list li:hover::before {
+  opacity: 1;
+}
+
+/* Job title — most visually prominent element on the card. */
+#job-list h3 {
+  font-family: 'Fraunces', serif;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--bark);
+  line-height: 1.3;
+  margin-bottom: 2px;
+}
+
+/* Company name (first <p> in each card) — accent colour makes it stand out. */
+#job-list p:nth-of-type(1) {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--terracotta);
+}
+
+/*
+    Location (second <p> in each card).
+    nth-of-type() counts only <p> siblings, so p:nth-of-type(2) reliably
+    targets location regardless of other element types mixed in the card.
+*/
+#job-list p:nth-of-type(2) {
+  font-size: 13px;
+  color: var(--stone);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Inject a pin emoji before the location text without extra HTML. */
+#job-list p:nth-of-type(2)::before {
+  content: '📍';
+  font-size: 12px;
+}
+
+/*
+    Description (third <p>) — clamped to 3 lines to keep cards uniform height.
+    -webkit-line-clamp is the standard way to truncate multiline text with an
+    ellipsis. It requires the -webkit-box display mode to work; this is widely
+    supported despite the vendor prefix.
+    flex: 1 lets the description grow to fill available space, which pushes the
+    "View Job" link to the card's bottom edge consistently.
+*/
+#job-list p:nth-of-type(3) {
+  font-size: 14px;
+  color: var(--text-muted);
+  line-height: 1.55;
+  margin-top: 6px;
+  flex: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* "View Job" link styled as a pill button to look clickable, not like plain text. */
+#job-list a {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 9px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--bark);
+  background-color: var(--terracotta-light);
+  border: 1px solid rgba(196, 103, 58, 0.25);
+  border-radius: 999px;
+  text-decoration: none;
+  text-align: center;
+  transition: background-color 0.2s, color 0.2s;
+  align-self: flex-start; /* Prevents the link from stretching full-width;
+                              it only takes as much space as its text needs. */
+}
+
+/* Fill the button with the primary colour on hover for a clear affordance. */
+#job-list a:hover {
+  background-color: var(--terracotta);
+  color: #fff;
+  border-color: var(--terracotta);
+}
+
+/* ── Responsive ──────────────────────────────────── */
+
+/*
+    On narrow screens (phones), the flex header would overflow horizontally.
+    flex-wrap: wrap lets items drop onto a second line instead of overflowing.
+    The search input is then forced full-width so it's still easy to tap.
+*/
+@media (max-width: 640px) {
+  form {
+    flex-wrap: wrap;
+    padding: 16px 20px;
+    gap: 8px;
+  }
+
+  form::before {
+    width: 100%;   /* Forces the logo onto its own line above the inputs. */
+    margin-right: 0;
+  }
+
+  #search-input {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  #result-container {
+    padding: 24px 16px 48px;
+  }
+
+  /* Single-column layout on phones — cards are too narrow to sit side-by-side. */
+  #job-list {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <!--
+        url_for() is a Flask helper that builds the correct file path at runtime.
+        Hard-coding 'style.css' would break if the app is served from a subdirectory;
+        url_for() keeps the path correct regardless of where Flask is mounted.
+    -->
+    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+</head>
+<body>
+    <form>
+        <input type="search" id="search-input" name="keyword">
+        <!--
+            Two separate buttons with type="button" instead of type="submit".
+            type="button" prevents the default browser behaviour of submitting
+            (and reloading) the page — all actions are handled by JS fetch calls below.
+        -->
+        <!-- Search queries the existing DB; Scrape triggers a fresh crawl first. -->
+        <button type="button" id="search-btn">Search</button>
+        <button type="button" id="scrape-btn">Scrape Jobs</button>
+    </form>
+
+    <!-- Default state message. Hidden by JS once jobs are successfully loaded. -->
+    <p id="empty-message">No jobs loaded yet. Click Scrape Jobs to get started.</p>
+
+    <!--
+        aria-live="polite" is an accessibility attribute.
+        It tells screen readers to announce any content changes inside this
+        section without interrupting whatever the user is currently hearing.
+    -->
+    <section id="result-container" aria-live="polite">
+        <ul id="job-list" class="job-grid"></ul>
+    </section>
+
+    <script>
+        document.getElementById('scrape-btn').addEventListener('click', () => {
+            const emptyMessageElement = document.getElementById('empty-message')
+            const jobListElement = document.getElementById('job-list')
+
+            /*
+                Two-step chain: POST /api/scrape then GET /api/jobs.
+
+                Step 1 — POST /api/scrape: tells the server to crawl the job site
+                and write fresh data into the database.
+
+                Step 2 — GET /api/jobs: fetches the full updated job list from
+                the database so the UI always reflects the post-scrape state.
+
+                The scrape response body is intentionally discarded (the `data`
+                parameter in the first .then() is unused). We only care whether
+                the request succeeded; the actual job data comes from /api/jobs.
+            */
+            fetch('/api/scrape', { method: 'POST' })
+            .then(response => response.json())
+            .then(data => { return fetch('/api/jobs', { method: 'GET' }) })
+            .then(response => response.json())
+            .then(data => {
+                // Hide the placeholder message now that real data has loaded.
+                emptyMessageElement.classList.add('hidden');
+                jobListElement.classList.remove('hidden');
+                console.log(data);
+
+                /*
+                    data.map(...).join('') is a common pattern to turn an array
+                    into a single HTML string:
+                    - .map() transforms each job object into a <li> HTML string.
+                    - .join('') glues all those strings together with no separator
+                      so they form one continuous block of HTML.
+
+                    The ?? (nullish coalescing) operator: job.description ?? "..."
+                    only falls back to the placeholder string when description is
+                    null or undefined. An empty string ("") is NOT nullish, so a
+                    blank description would still render as blank — intentional,
+                    because a server-sent empty string signals "no description
+                    available" differently from a missing field.
+                */
+                document.getElementById('job-list').innerHTML = data.map(job => `
+                    <li>
+                        <h3>${job.job_title}</h3>
+                        <p>${job.company_name}</p>
+                        <p>${job.location}</p>
+                        <p>${job.description ?? "Click the link for the full job description!"}</p>
+                        <a href="${job.job_url}">View Job</a>
+                    </li>`
+                ).join('')
+            })
+        })
+
+        /*
+            Without this listener, pressing Enter inside the search input would
+            trigger the form's default submit behaviour and cause a full page
+            reload — losing any jobs already rendered on screen.
+            event.preventDefault() suppresses that reload, then we manually
+            fire a click on the search button so all search logic stays in one place.
+        */
+        document.getElementById('search-input').addEventListener('keydown', (event) => {
+            if (event.key === 'Enter'){
+                event.preventDefault();
+                document.getElementById('search-btn').click()
+            }
+        });
+
+        document.getElementById('search-btn').addEventListener('click', () => {
+            const searchKeyword = document.getElementById('search-input').value
+            const emptyMessageElement = document.getElementById('empty-message')
+            const jobListElement = document.getElementById('job-list')
+
+            /*
+                encodeURIComponent() converts special characters in the keyword
+                into URL-safe sequences (e.g. "C++ developer" → "C%2B%2B%20developer").
+                Without this, characters like &, #, or spaces would break the
+                query string or be silently dropped by the browser.
+            */
+            fetch(`/api/jobs?keyword=${encodeURIComponent(searchKeyword)}`, { method: 'GET' })
+            .then(response => response.json())
+            .then(data => {
+                if (data.length === 0) {
+                    // No matches — swap the job grid for a helpful message
+                    // so the user knows the search ran but found nothing.
+                    emptyMessageElement.textContent = "No results found. Try a different search.";
+                    emptyMessageElement.classList.remove('hidden');
+                    jobListElement.classList.add('hidden');
+                } else {
+                    // Results found — hide the message and render the job cards.
+                    // Same map/join pattern as the scrape handler above.
+                    emptyMessageElement.classList.add('hidden');
+                    jobListElement.classList.remove('hidden');
+                    jobListElement.innerHTML = data.map(job => `
+                <li>
+                    <h3>${job.job_title}</h3>
+                    <p>${job.company_name}</p>
+                    <p>${job.location}</p>
+                    <p>${job.description ?? "Click the link for the full job description!"}</p>
+                    <a href="${job.job_url}">View Job</a>
+                </li>`
+            ).join('')
+        }             
+            })
+            // .catch() handles network-level failures (e.g. server offline).
+            // Without it, a failed fetch would silently do nothing, making it
+            // very hard to debug why the page isn't updating.
+            .catch(error => console.error("Search failed:", error))
+        })
+    </script>
+</body>
+</html>

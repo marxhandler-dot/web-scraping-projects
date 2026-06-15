@@ -547,9 +547,8 @@
 - ✅ Documented API endpoints, setup instructions, and usage examples
 - ✅ Built a complete real-world job listings aggregation system
 
-
 - 💭 Notes:
-# Mentor Feedback Notes
+# Personal Feedback Notes
 
 ## 🚀 Core Strengths & Mentality
 * **Intellectual Confidence:** Strong instinct to question assumptions rather than accepting information at face value (e.g., flagging `scrape_runs` table, SSL note).
@@ -571,3 +570,70 @@
 * Consistent daily practice is paying off.
 * The career shift is on track and closer than it feels.
 
+
+## Day 19-20 - 6/11/26
+- ✅ Researched deployment architecture and identified SQLite limitations on Heroku
+- ✅ Migrated the project from SQLite to PostgreSQL
+- ✅ Integrated Heroku Postgres using DATABASE_URL configuration
+- ✅ Created deployment files (requirements.txt, Procfile, runtime.txt)
+- ✅ Connected GitHub-based deployment workflow to Heroku
+- ✅ Successfully deployed JobHarvest to a live cloud environment
+- ✅ Debugged and fixed a psycopg2.extras production error
+- ✅ Redesigned database timestamp fields using TIMESTAMPTZ
+- ✅ Diagnosed and resolved a production H14 "No web processes running" error
+- ✅ Verified live scraping, search, and statistics functionality in production
+- ✅ Built and deployed a /health monitoring endpoint
+- ✅ Returned application status, timestamp, database status, and version information
+- ✅ Diagnosed and fixed a worker boot failure caused by startup database initialization
+- ✅ Implemented environment-variable configuration with fallback defaults
+- ✅ Configured Heroku Config Vars for production settings
+- ✅ Created a standalone scheduled_scraper.py automation script
+- ✅ Configured and tested automated scraping with Heroku Scheduler
+- ✅ Verified duplicate-job protection during repeated scheduled runs
+- ✅ Removed unnecessary verify=False SSL bypass code
+- ✅ Successfully operated, tested, and shut down cloud resources responsibly
+
+- 💭 Notes:
+# Personal Feedback Notes
+
+---
+
+## ✅ What I'm Doing Well
+
+### Research Instincts
+- My go-to move when I hit something unfamiliar is to look it up immediately — this is a professional habit worth keeping.
+
+### Documentation Discipline
+- Keeping detailed session logs and bringing them into each new session shows good maturity. This practice is worth continuing and expanding.
+
+### Resilience
+- Pushed through multiple setbacks during the deployment process (parts 2–4) without giving up:
+  - Broken venv paths
+  - Wrong git roots
+  - `psycopg2.extras` import error
+  - Timestamp type mismatches
+  - H14 errors
+
+---
+
+## 🌱 Areas to Grow
+
+### Connecting Concepts Across Sessions
+- **Gap:** Learning something in one session and needing it re-explained in the next (e.g., environment variables, why secrets shouldn't be hardcoded).
+- **Action:** Build a personal notes system *alongside* session logs to cement concepts permanently. (This file is a step in that direction!)
+
+### Reasoning Before Reaching for Answers
+- **Gap:** Sometimes reaching for answers before fully thinking through the problem myself.
+- **Reminder:** My best learning moments came from pausing and reasoning independently — e.g., catching the `verify=False` issue, spotting the missing `psycopg2.extras` import.
+- **Action:** Before asking for help, try to work through the problem on my own first. Even a few minutes of independent thinking makes a difference.
+
+---
+
+## 🏆 Overall Progress
+
+- Shipped a production PostgreSQL app to the cloud after ~2 months of learning — that's a real milestone.
+- I'm progressing faster than I give myself credit for.
+
+---
+
+*Last updated: June 2026*
